@@ -1,0 +1,23 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><title>Nord · Estúdio privado</title>
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#f3f2eb;color:#25493f;font:16px/1.5 system-ui}main{max-width:380px;padding:32px;text-align:center}h1{font:42px Georgia;margin:17px}p{color:#53645c}small{letter-spacing:3px}progress{accent-color:#215648}button{padding:10px 24px;color:white;background:#235748;border:none;border-radius:20px;cursor:pointer}</style>
+<main><small>NORD</small><h1 id="h">Estúdio privado</h1><p id="p">Use o link completo que recebeu para abrir o projeto.</p><progress hidden></progress><button hidden onclick="location.reload()">Tentar de novo</button></main>
+<script>
+(async()=>{
+ const secret=location.hash.slice(1)
+ if(!/^[A-Za-z0-9_-]{43}$/.test(secret))return
+ const text=document.querySelector('p'),title=document.querySelector('h1'),bar=document.querySelector('progress')
+ try{
+ title.textContent='Abrindo o estúdio';text.textContent='Carregando o projeto…';bar.hidden=false
+ let k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(secret.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+ let v=await fetch('./version.txt?t='+Date.now(),{cache:'no-store'});if(!v.ok)throw Error()
+ let id=(await v.text()).trim()
+ let r=await fetch('./studio.bin?v='+encodeURIComponent(id))
+ if(!r.ok)throw Error()
+ let buf=new Uint8Array(await r.arrayBuffer())
+ let data=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12))
+ let html=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+ if(!document.createElement('canvas').getContext('webgl2')){throw Error('WebGL')}
+ document.open();document.write(html);document.close()
+ }catch(e){title.textContent='Não foi possível abrir';bar.hidden=true;text.textContent=e.name==='OperationError'?'Confira se o link está completo.':e.message==='WebGL'?'Abra no Safari, Chrome ou Edge com WebGL 2 ativado.':'Abra o link completo no Safari, Chrome ou Edge e confira a internet.';document.querySelector('button').hidden=false}
+})()
+</script></html>
